@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>EasyBar</title>
+<meta name="claude:search" content="Compteur de boissons pour prendre la commande d'un grand groupe au bar. On touche un verre pour en ajouter un, moins pour en retirer, et on remet à zéro. Verres à vin, à bière et long drink illustrés, avec couleur et nom au choix, sur fond bleu pétrole. Drink order counter, tally, round of drinks.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f3d47;--panel:#174e5a;--line:#3b7480;--ink:#fff;--soft:#c4dde1;--hot:#ff7657;--dark:#0a2930}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block}
+.btn{border-radius:12px;padding:0 18px;font-weight:500;background:var(--panel)}
+.hot{background:var(--hot);color:var(--dark);font-weight:700}
+.row{display:flex;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:14px 16px;justify-content:space-between;width:100%;max-width:900px;margin:auto;flex:none}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
+main{flex:1;overflow-y:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:22px 8px;padding:8px 16px 24px;max-width:900px;margin:auto}
+.item{display:flex;flex-direction:column;align-items:center}
+.glass{width:100%;padding:0;border-radius:14px;transition:transform .12s}
+.glass:active{transform:scale(.95)}
+.glass svg{width:100%;height:150px}
+.liq{transition:transform .35s ease-out}
+.zero .liq{transform:translateY(var(--low))}
+.badge{fill:#fff}.num{fill:var(--dark);font-weight:700;text-anchor:middle}
+.zero .badge{fill:var(--bg);stroke:var(--soft);stroke-width:1.5}.zero .num{fill:var(--soft)}
+.name{width:100%;padding:4px 2px;font-weight:500;line-height:1.2;overflow-wrap:anywhere;border-top:3px solid var(--line)}
+.ctl{gap:6px}
+.ctl button{width:44px;padding:0;border-radius:12px;background:var(--panel);display:grid;place-items:center}
+.ctl button:disabled{opacity:.4;cursor:default}
+#add{border:2px dashed var(--line);border-radius:14px;min-height:150px;color:var(--soft);font-weight:500}
+#add svg{margin:0 auto 6px}
+</style>
+<header class="row"><h1>EasyBar</h1><button class="btn" id="resetAll">Tout à 0</button></header>
+<main><div id="grid"></div></main>
+
+<style>
+footer{flex:none;background:var(--dark);padding:12px 16px}
+footer .row{max-width:868px;margin:auto;justify-content:space-between}
+#total{font-size:24px;font-weight:700}
+#toast{position:fixed;left:16px;right:16px;bottom:84px;max-width:420px;margin:auto;background:#fff;color:var(--dark);border-radius:12px;padding:4px 6px 4px 16px;justify-content:space-between}
+#toast button{font-weight:700;text-decoration:underline;padding:0 12px}
+</style>
+<footer><div class="row"><span id="total" aria-live="polite"></span><button class="btn hot" id="showOrder">Voir la commande</button></div></footer>
+<div id="toast" class="row" role="status" hidden><span id="toastText"></span><button id="undo">Annuler</button></div>
+
+<style>
+dialog{width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:0;border-radius:20px;background:var(--panel);color:var(--ink);padding:20px}
+dialog::backdrop{background:#041a1fcc}
+dialog h2{margin:0 0 14px;font-size:24px;line-height:1.1}
+dialog .btn{background:var(--bg)}dialog .hot{background:var(--hot)}
+.lab{display:block;margin:16px 0 6px;font-weight:500}
+#types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#types button{border-radius:14px;padding:10px 4px;background:var(--bg);border:3px solid transparent;font-size:15px}
+#types svg{height:96px;width:100%;margin-bottom:6px}
+#types [aria-pressed=true]{border-color:#fff}
+#colors{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#colors button,#custom{width:100%;height:44px;border-radius:12px;border:2px solid #ffffff55;padding:0}
+#colors [aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+.pick{display:flex;align-items:center;gap:12px;margin-top:12px}
+#custom{width:64px;background:var(--bg);padding:3px;cursor:pointer}
+#name{width:100%;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 14px}
+#name::placeholder{color:var(--soft)}
+.end{margin-top:20px;flex-wrap:wrap}.end .btn{flex:1}
+#list{list-style:none;margin:0;padding:0;font-size:21px}
+#list li{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center;overflow-wrap:anywhere}
+#list b{min-width:44px;text-align:right;font-size:28px;line-height:1}
+#list svg{width:28px;height:40px;flex:none}
+</style>
+<dialog id="edit" aria-labelledby="editTitle">
+  <form id="form">
+    <h2 id="editTitle"></h2>
+    <div id="types" role="group" aria-label="Type de verre"></div>
+    <span class="lab">Couleur</span>
+    <div id="colors" role="group" aria-label="Couleur"></div>
+    <label class="pick"><input type="color" id="custom"> Autre couleur</label>
+    <label class="lab" for="name">Nom sous le verre</label>
+    <input id="name" maxlength="30" autocomplete="off" placeholder="Ex. : Bière blonde">
+    <div class="row end"><button type="button" class="btn" id="cancel">Annuler</button><button class="btn hot">Enregistrer</button></div>
+    <div class="row end" id="delRow" style="margin-top:10px"><button type="button" class="btn" id="del">Supprimer ce verre</button></div>
+  </form>
+</dialog>
+<dialog id="order" aria-labelledby="orderTitle">
+  <h2 id="orderTitle">La commande</h2>
+  <ul id="list"></ul>
+  <div class="row end"><button class="btn" id="close">Fermer</button><button class="btn hot" id="copy">Copier</button></div>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), KEY='easybar-v1';
+const TYPES={
+  wine:{label:'Vin',body:'M27 8C19 48 27 80 50 82C73 80 81 48 73 8Z',top:30,h:54,low:30,cy:54,
+    back:'<path d="M50 82V134" stroke="#e4f3f5" stroke-width="4"/><ellipse cx="50" cy="137" rx="25" ry="5" fill="#e4f3f5"/>',front:'<path d="M33 18C30 40 32 55 37 65" class="sh"/>'},
+  beer:{label:'Bière',body:'M20 16H74L71 142H23Z',top:30,h:114,low:76,cy:88,
+    back:'<path d="M73 46H84Q94 46 94 56V94Q94 104 84 104H72" fill="none" stroke="#e4f3f5" stroke-width="6"/>',foam:1,front:'<path d="M29 52V128" class="sh"/>'},
+  long:{label:'Long drink',body:'M28 14H72L68 142H32Z',top:32,h:112,low:74,cy:92,
+    back:'<path d="M54 120L70 2" stroke="#ff7657" stroke-width="5" stroke-linecap="round"/>',front:'<g fill="#fff" fill-opacity=".45"><rect x="36" y="42" width="15" height="15" rx="3" transform="rotate(-12 43 49)"/><rect x="50" y="50" width="14" height="14" rx="3" transform="rotate(14 57 57)"/></g><path d="M36 70L38 130" class="sh"/>'}
+};
+const COLORS=[['#8c1530','Rouge'],['#f2dc7a','Jaune pâle'],['#f59aa5','Rosé'],['#f0a81c','Blonde'],['#b5531c','Ambrée'],['#4a2114','Brune'],
+  ['#ff7a1f','Orange'],['#e02f3c','Grenadine'],['#7cc142','Menthe'],['#3f9be0','Bleu'],['#9f5fc4','Violet'],['#cfeaf2','Eau']];
+const DEFAULTS=[['wine','#8c1530','Vin rouge'],['wine','#f2dc7a','Vin blanc'],['wine','#f59aa5','Rosé'],['beer','#f0a81c','Bière blonde'],['beer','#4a2114','Bière brune'],['long','#4a2114','Cola'],['long','#ff7a1f','Jus d’orange'],['long','#cfeaf2','Eau']];
+const icon=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const MINUS=icon('M5 12h14'), RESET=icon('M4 4v6h6M4.5 10a8 8 0 1 1-.6 5'), PLUS=icon('M12 5v14M5 12h14');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const okColor=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#f0a81c';
+let items=[], draft=null, undoItems=null, timer, uid=0;
+
+const size=n=>n>999?13:n>99?17:24;
+function glass(type,color,n){
+  const t=TYPES[type], id='c'+(uid++);
+  return `<svg viewBox="0 0 100 150" aria-hidden="true"><clipPath id="${id}"><path d="${t.body}"/></clipPath>${t.back}
+  <path d="${t.body}" fill="#e4f3f5" fill-opacity=".2"/><g clip-path="url(#${id})"><g class="liq" style="--low:${t.low}px"><rect y="${t.top}" width="100" height="${t.h}" fill="${okColor(color)}"/><rect y="${t.top}" x="58" width="42" height="${t.h}" fill="#000" fill-opacity=".12"/>${t.foam?'<path d="M0 20Q10 12 25 17Q38 9 50 16Q64 10 100 18V38Q80 44 68 38Q55 46 42 39Q28 45 0 38Z" fill="#fffaf0"/>':''}</g></g>
+  <g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round">${t.front.replace(/class="sh"/g,'')}</g><path d="${t.body}" fill="none" stroke="#e4f3f5" stroke-width="3" stroke-linejoin="round"/>
+  ${n==null?'':`<circle class="badge" cx="${type==='beer'?47:50}" cy="${t.cy}" r="19"/><text class="num" x="${type==='beer'?47:50}" y="${t.cy}" dy=".35em" font-size="${size(n)}">${n}</text>`}</svg>`;
+}
+const label=it=>it.name||'Sans nom';
+const total=()=>items.reduce((s,i)=>s+i.n,0);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch{}}
+function sums(){
+  const t=total();
+  $('total').textContent=t+(t>1?' verres':' verre');
+  $('resetAll').disabled=$('showOrder').disabled=!t;
+  $('resetAll').style.opacity=$('showOrder').style.opacity=t?1:.5;
+}
+function render(){
+  $('grid').innerHTML=items.map((it,i)=>`<div class="item ${it.n?'':'zero'}" data-i="${i}">
+  <button class="glass" data-a="plus" aria-label="${esc(label(it))} : ${it.n}. Ajouter un verre">${glass(it.type,it.color,it.n)}</button>
+  <button class="name" data-a="edit" aria-label="Modifier ${esc(label(it))}">${esc(label(it))}</button>
+  <div class="row ctl"><button data-a="minus" aria-label="Retirer un verre : ${esc(label(it))}" ${it.n?'':'disabled'}>${MINUS}</button><button data-a="zero" aria-label="Remettre à 0 : ${esc(label(it))}" ${it.n?'':'disabled'}>${RESET}</button></div></div>`).join('')
+  +`<button id="add" data-a="add">${PLUS}Ajouter un verre</button>`;
+  sums();save();
+}
+function count(i,n){
+  const it=items[i], el=$('grid').children[i], num=el.querySelector('.num');
+  it.n=n; num.textContent=n; num.setAttribute('font-size',size(n));
+  el.classList.toggle('zero',!n);
+  el.querySelector('.glass').setAttribute('aria-label',`${label(it)} : ${n}. Ajouter un verre`);
+  el.querySelectorAll('.ctl button').forEach(b=>b.disabled=!n);
+  sums();save();
+}
+function hideToast(){$('toast').hidden=true;undoItems=null;clearTimeout(timer)}
+function toast(text,before){
+  undoItems=before;$('toastText').textContent=text;$('toast').hidden=false;
+  clearTimeout(timer);timer=setTimeout(hideToast,7000);
+}
+const copyItems=()=>items.map(i=>({...i}));
+
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'); if(!b)return;
+  const a=b.dataset.a; if(a==='add')return openEdit({i:-1,type:'wine',color:'#8c1530',name:''});
+  const i=+b.closest('.item').dataset.i, it=items[i];
+  if(a==='edit')return openEdit({i,type:it.type,color:it.color,name:it.name});
+  if(a==='zero'){const old=copyItems();count(i,0);return toast(label(it)+' remis à 0',old)}
+  hideToast();
+  count(i,Math.max(0,it.n+(a==='plus'?1:-1)));
+});
+$('resetAll').onclick=()=>{const old=copyItems();items.forEach(i=>i.n=0);render();toast('Tout est remis à 0',old)};
+$('undo').onclick=()=>{if(undoItems){items=undoItems;render()}hideToast()};
+
+function drawEdit(){
+  $('types').innerHTML=Object.entries(TYPES).map(([k,t])=>`<button type="button" data-t="${k}" aria-pressed="${k===draft.type}">${glass(k,draft.color)}${t.label}</button>`).join('');
+  $('colors').innerHTML=COLORS.map(([c,n])=>`<button type="button" data-c="${c}" aria-label="${n}" title="${n}" aria-pressed="${c===draft.color}" style="background:${c}"></button>`).join('');
+  $('custom').value=okColor(draft.color);
+}
+function openEdit(d){
+  draft=d;hideToast();
+  $('editTitle').textContent=d.i<0?'Nouveau verre':'Modifier le verre';
+  $('delRow').hidden=d.i<0;$('name').value=d.name;drawEdit();
+  if(!$('edit').open)$('edit').showModal();
+}
+$('types').onclick=e=>{const b=e.target.closest('[data-t]');if(b){draft.type=b.dataset.t;drawEdit();$('types').querySelector('[aria-pressed=true]').focus()}};
+$('colors').onclick=e=>{const b=e.target.closest('[data-c]');if(b){draft.color=b.dataset.c;drawEdit();$('colors').querySelector('[aria-pressed=true]').focus()}};
+$('custom').oninput=e=>{draft.color=e.target.value;drawEdit()};
+$('name').oninput=e=>{draft.name=e.target.value};
+$('cancel').onclick=()=>$('edit').close();
+$('edit').addEventListener('close',()=>draft=null);
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const v={type:draft.type,color:draft.color,name:draft.name.trim()};
+  if(draft.i<0)items.push({...v,n:0});else Object.assign(items[draft.i],v);
+  $('edit').close();render();
+};
+$('del').onclick=()=>{const old=copyItems(),i=draft.i,n=label(items[i]);items.splice(i,1);$('edit').close();render();toast(n+' supprimé',old)};
+
+const ordered=()=>items.filter(i=>i.n);
+$('showOrder').onclick=()=>{
+  $('list').innerHTML=ordered().map(i=>`<li><b>${i.n}</b>${glass(i.type,i.color)}<span>${esc(label(i))}</span></li>`).join('');
+  $('copy').textContent='Copier';$('order').showModal();
+};
+$('close').onclick=()=>$('order').close();
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(ordered().map(i=>`${i.n} × ${label(i)}`).join('\n'));$('copy').textContent='Copié'}
+  catch{$('copy').textContent='Copie impossible'}
+};
+
+function start(d){
+  let s=d?.items;
+  if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+  items=Array.isArray(s)?s.filter(i=>i&&TYPES[i.type]).map(i=>({type:i.type,color:okColor(i.color),name:String(i.name??''),n:Math.max(0,i.n|0)}))
+    :DEFAULTS.map(([type,color,name])=>({type,color,name,n:0}));
+  render();
+  if(d?.draft)openEdit(d.draft);
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({items,draft}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
