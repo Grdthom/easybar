@@ -14,7 +14,7 @@ Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer.
 
 ## Fonctionnement
 
-Tout le code est dans `index.html` (HTML, CSS et JavaScript, sans dépendance). La police Outfit vient de Google Fonts ; sans connexion, une police du téléphone la remplace.
+Tout le code est dans `index.html` (HTML, CSS et JavaScript, sans dépendance). Le logo est dans `logo.png`, les icônes de l'écran d'accueil dans `icon-*.png` et `manifest.webmanifest`. La police Outfit vient de Google Fonts ; sans connexion, une police du téléphone la remplace.
 
 Les verres et les chiffres sont enregistrés dans le navigateur (`localStorage`), sur un seul téléphone.
 

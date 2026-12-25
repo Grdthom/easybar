@@ -3,11 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>EasyBar</title>
-<meta name="claude:search" content="Compteur de boissons pour prendre la commande d'un grand groupe au bar. On touche un verre pour en ajouter un, moins pour en retirer, et on remet à zéro. Verres à vin, à bière et long drink illustrés, avec couleur et nom au choix, sur fond bleu pétrole. Drink order counter, tally, round of drinks.">
+<meta name="claude:search" content="Compteur de boissons pour prendre la commande d'un grand groupe au bar. On touche un verre pour en ajouter un, moins pour en retirer, et on remet à zéro. Verres à vin, à bière et long drink illustrés, avec couleur et nom au choix, sur fond bleu pétrole, avec le logo EasyBar. Drink order counter, tally, round of drinks.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a2930">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0f3d47;--panel:#174e5a;--line:#3b7480;--ink:#fff;--soft:#c4dde1;--hot:#ff7657;--dark:#0a2930}
+:root{color-scheme:dark;--bg:#0f3d47;--panel:#174e5a;--line:#3b7480;--ink:#fff;--soft:#c4dde1;--hot:#ff6847;--dark:#0a2930}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif;display:flex;flex-direction:column}
@@ -24,10 +28,12 @@ svg{display:block}
 </head>
 <body>
 <style>
-header{padding:14px 16px;justify-content:space-between;width:100%;max-width:900px;margin:auto;flex:none}
-h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
+header{background:var(--dark);padding:10px 16px;flex:none}
+header .row{justify-content:space-between;max-width:868px;margin:auto}
+h1{margin:0;font-size:32px;line-height:1}
+h1 img{display:block;height:88px;width:auto}
 main{flex:1;overflow-y:auto}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:22px 8px;padding:8px 16px 24px;max-width:900px;margin:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:22px 8px;padding:18px 16px 24px;max-width:900px;margin:auto}
 .item{display:flex;flex-direction:column;align-items:center}
 .glass{width:100%;padding:0;border-radius:14px;transition:transform .12s}
 .glass:active{transform:scale(.95)}
@@ -43,7 +49,7 @@ main{flex:1;overflow-y:auto}
 #add{border:2px dashed var(--line);border-radius:14px;min-height:150px;color:var(--soft);font-weight:500}
 #add svg{margin:0 auto 6px}
 </style>
-<header class="row"><h1>EasyBar</h1><button class="btn" id="resetAll">Tout à 0</button></header>
+<header><div class="row"><h1><img src="logo.png" alt="EasyBar" width="121" height="88"></h1><button class="btn" id="resetAll">Tout à 0</button></div></header>
 <main><div id="grid"></div></main>
 
 <style>
